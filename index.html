@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Pro Calendar</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: #0f172a;
+  color: white;
+  display: flex;
+  justify-content: center;
+  padding: 20px;
+}
+
+.calendar {
+  width: 370px;
+  background: #1e293b;
+  padding: 15px;
+  border-radius: 15px;
+  text-align: center;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+button {
+  background: #334155;
+  border: none;
+  color: white;
+  padding: 5px 10px;
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.day {
+  padding: 10px;
+  border-radius: 8px;
+  background: #334155;
+  cursor: pointer;
+}
+
+.present { background: #22c55e; }
+.absent { background: #ef4444; }
+.today { border: 2px solid #facc15; }
+
+.stats {
+  margin-top: 10px;
+  font-size: 14px;
+}
+
+.title {
+  margin-top: 5px;
+  font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<div class="calendar">
+  <div class="header">
+    <button onclick="changeMonth(-1)">⬅️</button>
+    <h3 id="month"></h3>
+    <button onclick="changeMonth(1)">➡️</button>
+  </div>
+
+  <div class="grid" id="days"></div>
+
+  <div class="stats" id="stats"></div>
+  <div class="title" id="title"></div>
+</div>
+
+<script>
+let current = new Date();
+
+function getTitle(streak) {
+  if (streak < 3) return "😴 لسه بادئ";
+  if (streak < 7) return "🔥 ماشي حلو";
+  if (streak < 14) return "💪 ثابت";
+  if (streak < 30) return "👑 كينج";
+  return "🚀 أسطورة";
+}
+
+function render() {
+  const year = current.getFullYear();
+  const month = current.getMonth();
+  const today = new Date();
+
+  const daysContainer = document.getElementById("days");
+  daysContainer.innerHTML = "";
+
+  const monthNames = ["يناير","فبراير","مارس","أبريل","مايو","يونيو",
+  "يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+
+  document.getElementById("month").innerText =
+    monthNames[month] + " " + year;
+
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  let data = JSON.parse(localStorage.getItem("attendance") || "{}");
+
+  let presentCount = 0;
+
+  for (let i = 0; i < firstDay; i++) {
+    daysContainer.appendChild(document.createElement("div"));
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    let dateKey = `${year}-${month}-${d}`;
+    let el = document.createElement("div");
+    el.classList.add("day");
+    el.innerText = d;
+
+    let date = new Date(year, month, d);
+
+    if (data[dateKey] === "present") {
+      el.classList.add("present");
+      presentCount++;
+    } else if (date < today) {
+      el.classList.add("absent");
+    }
+
+    if (
+      d === today.getDate() &&
+      month === today.getMonth() &&
+      year === today.getFullYear()
+    ) {
+      el.classList.add("today");
+    }
+
+    el.onclick = () => {
+      data[dateKey] = "present";
+      localStorage.setItem("attendance", JSON.stringify(data));
+      render();
+    };
+
+    daysContainer.appendChild(el);
+  }
+
+  // 📊 نسبة الحضور
+  let percent = Math.round((presentCount / daysInMonth) * 100);
+
+  // 🔥 streak
+  let streak = 0;
+  let d = new Date();
+
+  while (true) {
+    let key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    if (data[key] === "present") {
+      streak++;
+      d.setDate(d.getDate() - 1);
+    } else break;
+  }
+
+  document.getElementById("stats").innerText =
+    "📊 الحضور: " + percent + "% | 🔥 Streak: " + streak;
+
+  document.getElementById("title").innerText =
+    "🏆 اللقب: " + getTitle(streak);
+}
+
+function changeMonth(dir) {
+  current.setMonth(current.getMonth() + dir);
+  render();
+}
+
+render();
+</script>
+
+</body>
+</html>
